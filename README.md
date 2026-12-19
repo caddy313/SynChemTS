@@ -5,8 +5,7 @@
 This branch adds a NAMPT/IRAK4 search with five objectives, scaffold-aware
 parent selection and geometry checks in both binding pockets. See the
 [setup guide](docs/dual-target.md) and [example configuration](config/nampt_irak4_pareto.yaml).
-The generation workflow requires external models, receptor files and QVina2.
-The tests run without these inputs.
+
 
 ## Original workflow
 

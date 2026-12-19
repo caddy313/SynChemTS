@@ -1,5 +1,14 @@
 # SynChemTS
 
+## Dual-target Pareto MCTS
+
+This branch adds a NAMPT/IRAK4 search with five objectives, scaffold-aware
+parent selection and geometry checks in both binding pockets. See the
+[setup guide](docs/dual-target.md) and [example configuration](config/nampt_irak4_pareto.yaml).
+
+
+## Original workflow
+
 MCTS-Based De Novo Molecular Design with Ligand-Efficiency Feedback
 
 A structure-based de novo molecular design framework built on Monte Carlo Tree Search (MCTS). It improves on earlier MCTS + docking pipelines by (1) replacing the raw docking score with a size-compensated ligand-efficiency reward, (2) periodically re-injecting promising molecules into the search tree through synonymous SMILES transformations, and (3) using two complementary generative models: one for standard SMILES and one for non-standard SMILES.

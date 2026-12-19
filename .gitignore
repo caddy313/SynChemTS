@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+/inputs/
+/runs/
+/result/
+/bin/
+/data/model/
+/data/fpscores.pkl.gz
+/model/chembl_220k*/
+*.log
+.env

@@ -1,0 +1,110 @@
+c_val: 1.0
+threshold_type: generation_num
+generation_num: 10000
+output_dir: runs/nampt_irak4
+model_setting:
+  model_json: model/chembl_220k/model_chembl220k.tf25.json
+  model_weight: model/chembl_220k/model_chembl220k.tf25.best.ckpt.h5
+token: model/chembl_220k/tokens_chembl220k.pkl
+syn_model_setting:
+  model_json: model/chembl_220k_enhanced/model.tf25.json
+  model_weight: model/chembl_220k_enhanced/model.tf25.best.ckpt.h5
+syn_token: model/chembl_220k_enhanced/tokens.pkl
+reward_setting:
+  reward_module: reward.nampt_irak4_reward
+  reward_class: NAMPTIRAK4Reward
+expansion_threshold: 0.995
+simulation_num: 3
+evaluation_batch_size: 24
+leaf_parallel: false
+leaf_parallel_num: 24
+batch_reward_calculation: true
+flush_threshold: 300
+policy_setting:
+  policy_module: policy.ucb1
+  policy_class: Ucb1
+save_checkpoint: true
+restart: false
+checkpoint_file: chemtsv2.ckpt.pkl
+checkpoint_interval: 500
+fix_random_seed: true
+random_seed: 20260826
+record_generation_phase: true
+use_lipinski_filter: true
+lipinski_filter:
+  module: filter.lipinski_filter
+  class: LipinskiFilter
+  type: rule_of_5
+use_radical_filter: false
+radical_filter:
+  module: filter.radical_filter
+  class: RadicalFilter
+use_pubchem_filter: true
+pubchem_filter:
+  module: filter.pubchem_filter
+  class: PubchemFilter
+use_sascore_filter: true
+sascore_filter:
+  module: filter.sascore_filter
+  class: SascoreFilter
+  threshold: 6
+use_ring_size_filter: true
+ring_size_filter:
+  module: filter.ring_size_filter
+  class: RingSizeFilter
+  threshold: 6
+use_pains_filter: false
+pains_filter:
+  module: filter.pains_filter
+  class: PainsFilter
+  type:
+  - pains_a
+include_filter_result_in_reward: false
+ligand_embed_seed: 61453
+generation_phase_boundary: 5000
+unique_valid_only: true
+structure_aware_synonymous: true
+max_consecutive_rejected: 10000
+infinite_loop_threshold_for_selection: 100000
+infinite_loop_threshold_for_expansion: 100000
+synonymous_start_generation: 5000
+synonymous_interval: 1000
+select_num: 20
+syn_length_filter: 18
+synonymous_transform_times: 5000
+pareto_search: true
+pareto_objective_names:
+- predicted_NAMPT_pIC50
+- predicted_IRAK4_pIC50
+- SA_score
+- predicted_rat_oral_acute_toxicity_score
+- calculated_logP
+lbdd_dual_models:
+  NAMPT: inputs/NAMPT/lightgbm.txt
+  IRAK4: inputs/IRAK4/lightgbm.txt
+logp_preferred_range:
+- 1.0
+- 3.0
+logp_preference_sigma: 1.0
+toxicity_preference_center: 3.0
+parent_direction_selection: true
+dual_structure_aware_settings:
+  NAMPT:
+    receptor: inputs/NAMPT/receptor.pdbqt
+    site: inputs/NAMPT/site.json
+    qvina2_bin: bin/qvina2
+    qvina2_exhaustiveness: 32
+    docking_cache_dir: runs/docking_cache
+    check_complete_children: false
+    max_conformers: 10
+  IRAK4:
+    receptor: inputs/IRAK4/receptor.pdbqt
+    site: inputs/IRAK4/site.json
+    qvina2_bin: bin/qvina2
+    qvina2_exhaustiveness: 8
+    docking_cache_dir: runs/docking_cache
+    check_complete_children: false
+    max_conformers: 10
+systematic_directions: true
+minimum_licensed_mothers: 10
+property_preference_mothers_v1: true

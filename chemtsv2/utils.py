@@ -217,7 +217,53 @@ def load_tensorflow_model(model_weight, logger, conf):
     return model
 
 
-def evaluate_node(new_compound, generated_dict, reward_calculator, conf, logger, gids):
+def evaluate_node(new_compound, generated_dict, reward_calculator, conf, logger, gids,
+                  acceptance=None, candidate_contexts=None, requires_context=False):
+    if acceptance is not None:
+        previous_rejected = acceptance.consecutive_rejected
+        contexts = candidate_contexts or [None] * len(new_compound)
+        if len(contexts) != len(new_compound):
+            raise ValueError('Candidate/context alignment mismatch')
+        proposals, pending = [], set()
+        for index, (raw, gid, context) in enumerate(zip(new_compound, gids, contexts)):
+            try:
+                mol, canonical, metrics = acceptance.prepare(raw, context, gid,
+                    lambda s: has_passed_through_filters(s, conf), requires_context)
+                if canonical in pending:
+                    raise ValueError('duplicate_structure')
+                pending.add(canonical)
+                proposals.append((index, gid, context, mol, canonical, metrics))
+            except (ValueError, RuntimeError) as error:
+                acceptance.reject(gid, context, str(error))
+        if not proposals:
+            acceptance.consecutive_rejected = previous_rejected + len(new_compound)
+            return [], [], [], [], []
+        mols = [p[3] for p in proposals]
+        confs = [dict(conf, gid=p[1]) for p in proposals]
+        if conf['batch_reward_calculation']:
+            values = np.asarray([f(mols, confs) for f in
+                reward_calculator.get_batch_objective_functions()]).T.tolist()
+        else:
+            values = [[f(m) for f in reward_calculator.get_objective_functions(c)]
+                      for m, c in zip(mols, confs)]
+        if len(values) != len(proposals):
+            raise ValueError('Reward/candidate alignment mismatch')
+        indices, objectives, smiles, accepted_gids, filters = [], [], [], [], []
+        for proposal, value in zip(proposals, values):
+            index, gid, context, mol, canonical, metrics = proposal
+            if not np.isfinite(np.asarray(value, dtype=float)).all():
+                acceptance.reject(gid, context, 'nonfinite_prediction')
+                continue
+            acceptance.commit(canonical, gid, context, metrics)
+            generated_dict[canonical] = [value, 1]
+            indices.append(index); objectives.append(value); smiles.append(canonical)
+            accepted_gids.append(gid); filters.append(1)
+        acceptance.consecutive_rejected = previous_rejected
+        accepted_set = set(accepted_gids)
+        for gid in gids:
+            acceptance.consecutive_rejected = (0 if gid in accepted_set
+                                               else acceptance.consecutive_rejected + 1)
+        return indices, objectives, smiles, accepted_gids, filters
     node_index = []
     valid_compound = []
     generated_ids = []
@@ -379,12 +425,9 @@ def smi_tokenizer(smi):
     This function is based on https://github.com/pschwllr/MolecularTransformer#pre-processing
     Modified by Shoichi Ishida
     """
-    pattern = "(\[[^\]]+]|Br?|Cl?|N|O|S|P|F|I|b|c|n|o|s|p|\(|\)|\.|=|#|-|\+|\\\\|\/|:|~|@|\?|>|\*|\$|\%[0-9]{2}|[0-9])"
+    pattern = r"(\[[^\]]+]|Br?|Cl?|N|O|S|P|F|I|b|c|n|o|s|p|\(|\)|\.|=|#|-|\+|\\|/|:|~|@|\?|>|\*|\$|%[0-9]{2}|[0-9])"
     regex = re.compile(pattern)
     tokens = [token for token in regex.findall(smi)]
     assert smi == "".join(tokens)
     tokens.insert(0, "&")
     return tokens
-
-
-
